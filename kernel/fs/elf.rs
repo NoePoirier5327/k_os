@@ -1,7 +1,7 @@
 use goblin::elf::{Elf, program_header::PT_LOAD};
 use crate::arch::hal::memory::{FrameAllocatorTrait, MapperTrait};
-use crate::memory::types::{VirtAddr, Page, PageFlags, InclusivePageRange};
-use crate::kernel::Kernel;
+use crate::memory::types::{InclusivePageRange, Page, PageFlags, VirtAddr};
+use crate::memory::MemoryInterface;
 
 #[repr(align(2048))]
 pub struct AlignedElfBinary<T: ?Sized>(pub T);
@@ -24,7 +24,7 @@ pub unsafe fn load_elf(
     user_mapper: &mut dyn MapperTrait
 ) -> VirtAddr {
     let elf = Elf::parse(elf_bytes).expect("Invalid elf64 file.");
-    let virt_mem_offset = VirtAddr::new(Kernel::on_instance(|kernel| kernel.get_phys_mem_offset().as_u64()));
+    let virt_mem_offset = VirtAddr::new(MemoryInterface::on_instance(|mem| mem.get_phys_mem_offset().as_u64()));
 
     for phdr in &elf.program_headers {
         if phdr.p_type != PT_LOAD {
@@ -45,7 +45,7 @@ pub unsafe fn load_elf(
         for page in InclusivePageRange::new(start_page, end_page) {
             // On empêche un deadlock en desactivant les interruptions.
             let frame = x86_64::instructions::interrupts::without_interrupts(|| {
-                Kernel::with_frame_allocator(|frame_allocator| {
+                MemoryInterface::with_frame_allocator(|frame_allocator| {
                     let frame = frame_allocator.allocate_frame().expect("Not enough memory left.");
                     user_mapper.map_to(page, frame, flags, frame_allocator).unwrap();
 

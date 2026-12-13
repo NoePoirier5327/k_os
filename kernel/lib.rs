@@ -7,9 +7,8 @@
 
 extern crate alloc;
 
-pub mod kernel;
 pub mod tasker;
-mod message;
+pub mod message;
 pub mod vga_buffer;
 pub mod memory;
 pub mod arch;
@@ -17,13 +16,13 @@ pub mod syscall;
 pub mod fs;
 
 use core::panic::PanicInfo;
-use kernel::Kernel;
 use arch::{INTERRUPTION_CONTROLLER, CPU_CONTEXT, SYSCALL_INTERFACE};
 use arch::hal::instructions::hlt_loop;
 use arch::hal::interrupts::InterruptionController;
 use arch::hal::cpu::CpuContext;
 use arch::hal::syscalls::SyscallInterface;
 use tasker::Tasker;
+use memory::MemoryInterface;
 
 fn test1() {
     loop {
@@ -66,11 +65,11 @@ pub extern "C" fn kernel_start(multiboot2_info_ptr : u64) -> ! {
     { INTERRUPTION_CONTROLLER.lock().init(); }
 
     // On initialise le kernel.
-    crate::disp_info!("Initialization of the kernel module.");
-    Kernel::init(phys_mem_offset, multiboot2_info_ptr);
+    crate::disp_info!("Initialization of the memory interface.");
+    MemoryInterface::init(phys_mem_offset, multiboot2_info_ptr);
 
     crate::disp_info!("Initialization of the kernel heap.");
-    Kernel::with_memory(|frame_allocator, mapper| {
+    MemoryInterface::with_allocator(|frame_allocator, mapper| {
         memory::heap::init_heap(mapper, frame_allocator)
             .expect("Failed to initialize kernel's heap ");
     });

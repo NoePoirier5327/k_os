@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 use super::types::{VirtAddr, PageFlags, Page, PhysFrame, InclusivePageRange, MemoryAllocationError};
 use crate::arch::hal::memory::{FrameAllocatorTrait, MapperTrait, MemoryLayout};
 use crate::arch::MEMORY_LAYOUT;
-use crate::kernel::Kernel;
+use crate::memory::MemoryInterface;
 
 /// Alloue un sommet de pile kernel.
 pub struct KernelStackAllocator {
@@ -82,11 +82,11 @@ impl KernelStack16Kib {
             | PageFlags::NO_EXEC;
 
         let mut frames = Vec::with_capacity(page_count);
-        let virt_mem_offset = VirtAddr::new(Kernel::on_instance(|kernel| kernel.get_phys_mem_offset().as_u64()));
+        let virt_mem_offset = VirtAddr::new(MemoryInterface::on_instance(|mem| mem.get_phys_mem_offset().as_u64()));
 
         for page in InclusivePageRange::new(start_page, end_page) {
             // On alloue le cadre
-            let frame = match Kernel::with_frame_allocator(|allocator| allocator.allocate_frame()) {
+            let frame = match MemoryInterface::with_frame_allocator(|allocator| allocator.allocate_frame()) {
                 Some(f) => f,
                 None => {
                     Self::rollback_partial_allocation(start_page, &page, &mut frames);
@@ -95,13 +95,13 @@ impl KernelStack16Kib {
             };
 
             // On le map
-            let mapping_result = Kernel::with_memory(|allocator, mapper| {
+            let mapping_result = MemoryInterface::with_allocator(|allocator, mapper| {
                 mapper.map_to(page, frame, flags, allocator)
             });
 
             // On gère l'erreur
             if mapping_result.is_err() {
-                Kernel::with_frame_allocator(|allocator| allocator.deallocate_frame(frame));
+                MemoryInterface::with_frame_allocator(|allocator| allocator.deallocate_frame(frame));
                 Self::rollback_partial_allocation(start_page, &page, &mut frames);
                 return Err(MemoryAllocationError::MappingFailed)
             }
@@ -131,7 +131,7 @@ impl KernelStack16Kib {
     pub unsafe fn deallocate(
         &mut self,
     ) {
-        Kernel::with_memory(|allocator, mapper| {
+        MemoryInterface::with_allocator(|allocator, mapper| {
             for page in InclusivePageRange::new(self.start_page, self.end_page) {
                 mapper.unmap(page).ok();
             }
@@ -148,7 +148,7 @@ impl KernelStack16Kib {
         failed_page: &Page,
         frames: &mut Vec<PhysFrame>
     ) {
-        Kernel::with_memory(|allocator, mapper| {
+        MemoryInterface::with_allocator(|allocator, mapper| {
             // On démapp les pages qui ont posées problèmes
             if failed_page.get_start_address().as_u64() > start_page.get_start_address().as_u64() {
                 let last_mapped_page = Page::new(VirtAddr::new(failed_page.get_start_address().as_u64() - 1u64));
@@ -214,10 +214,10 @@ impl UserStack16Kib {
             | PageFlags::NO_EXEC;
 
         let mut frames = Vec::with_capacity(page_count);
-        let virt_mem_offset = VirtAddr::new(Kernel::on_instance(|kernel| kernel.get_phys_mem_offset().as_u64()));
+        let virt_mem_offset = VirtAddr::new(MemoryInterface::on_instance(|mem| mem.get_phys_mem_offset().as_u64()));
 
         for page in InclusivePageRange::new(start_page, end_page) {
-            let frame = match Kernel::with_frame_allocator(|allocator| allocator.allocate_frame()) {
+            let frame = match MemoryInterface::with_frame_allocator(|allocator| allocator.allocate_frame()) {
                 Some(f) => f,
                 None => {
                     Self::rollback_partial_allocation(mapper, start_page, &page, &mut frames);
@@ -226,13 +226,13 @@ impl UserStack16Kib {
             };
 
             // Mapping dans la PML4 utilisateur.
-            let mapping_result = Kernel::with_frame_allocator(|allocator| {
+            let mapping_result = MemoryInterface::with_frame_allocator(|allocator| {
                 mapper.map_to(page, frame, flags, allocator)
             });
 
             // On vérifie le bon fonctionnement de l'allocation.
             if mapping_result.is_err() {
-                Kernel::with_frame_allocator(|allocator| allocator.deallocate_frame(frame));
+                MemoryInterface::with_frame_allocator(|allocator| allocator.deallocate_frame(frame));
                 Self::rollback_partial_allocation(mapper, start_page, &page, &mut frames);
                 return Err(MemoryAllocationError::MappingFailed)
             }
@@ -265,7 +265,7 @@ impl UserStack16Kib {
         }
 
         // On restitue les frames physiques au frame_allocator global.
-        Kernel::with_frame_allocator(|frame_allocator| {
+        MemoryInterface::with_frame_allocator(|frame_allocator| {
             for frame in self.allocated_frames.drain(..) {
                 frame_allocator.deallocate_frame(frame);
             }
@@ -288,7 +288,7 @@ impl UserStack16Kib {
         }
 
         // On désalloue les frames qui ont posées problème.
-        Kernel::with_frame_allocator(|allocator| {
+        MemoryInterface::with_frame_allocator(|allocator| {
             for frame in frames.drain(..) {
                 allocator.deallocate_frame(frame);
             }

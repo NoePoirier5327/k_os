@@ -13,7 +13,7 @@ use thread_manager::thread::{TId, ThreadState};
 use spin::{Once, Mutex};
 use alloc::string::String;
 use crate::arch::without_interrupts;
-use crate::kernel::Kernel;
+use crate::memory::MemoryInterface;
 use crate::memory::stack::{KernelStack16Kib, UserStack16Kib};
 
 /// Unique instance de l'interface de gestion des processus.
@@ -117,11 +117,11 @@ impl Tasker {
         }
 
         // On alloue la pile kernel pour le nouveau thread.
-        let kernel_top_vaddr = Kernel::on_instance_mut(|kernel| kernel.allocate_stack_top());
+        let kernel_top_vaddr = MemoryInterface::on_instance_mut(|mem| mem.allocate_stack_top());
         let kernel_stack = match unsafe { KernelStack16Kib::allocate(kernel_top_vaddr) } {
             Ok(stack) => stack,
             Err(e) => {
-                Kernel::on_instance_mut(|kernel| kernel.deallocate_stack_top(kernel_top_vaddr));
+                MemoryInterface::on_instance_mut(|mem| mem.deallocate_stack_top(kernel_top_vaddr));
                 panic!("{:?}", e);
             }
         };
@@ -158,11 +158,11 @@ impl Tasker {
             return Err(TaskerError::WrongProcessKind);
         }
 
-        let kernel_top_vaddr = Kernel::on_instance_mut(|kernel| kernel.allocate_stack_top());
+        let kernel_top_vaddr = MemoryInterface::on_instance_mut(|mem| mem.allocate_stack_top());
         let kernel_stack = match unsafe { KernelStack16Kib::allocate(kernel_top_vaddr) } {
             Ok(stack) => stack,
             Err(e) => {
-                Kernel::on_instance_mut(|kernel| kernel.deallocate_stack_top(kernel_top_vaddr));
+                MemoryInterface::on_instance_mut(|mem| mem.deallocate_stack_top(kernel_top_vaddr));
                 panic!("{:?}", e);
             }
         };
@@ -235,7 +235,7 @@ impl Tasker {
             
             // On désalloue sa pile kernel.
             let top_vaddr = thread.get_kernel_top_vaddr();
-            Kernel::on_instance_mut(|kernel| kernel.deallocate_stack_top(top_vaddr));
+            MemoryInterface::on_instance_mut(|mem| mem.deallocate_stack_top(top_vaddr));
             thread.deallocate_kernel_stack();
 
             // Puis, on désalloue sa pile utilisateur si besoin.

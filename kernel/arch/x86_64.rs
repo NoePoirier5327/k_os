@@ -9,17 +9,17 @@ use crate::arch::hal::memory::MemoryLayout;
 
 pub static X86_64MEMORY_LAYOUT: X86_64MemoryLayout = X86_64MemoryLayout {
     user_pages_start:           0x0000_0000_0000_1000u64,
-        user_stack_region_start:    0x0000_7FFF_FFFF_0000u64,
-        user_stack_region_end:      0x0000_7FFF_FFFF_FFFEu64,
+    user_stack_region_start:    0x0000_7FFF_FFFF_0000u64,
+    user_stack_region_end:      0x0000_7FFF_FFFF_FFFEu64,
     user_pages_end:             0x0000_7FFF_FFFF_FFFFu64,
 
 
     kernel_pages_start:         0xFFFF_8000_0000_0000u64,
-        kernel_heap_start:          0xFFFF_9000_0000_0000u64,
-        kernel_heap_end:            0xFFFF_9000_004F_FFFFu64,
+    kernel_heap_start:          0xFFFF_9000_0000_0000u64,
+    kernel_heap_end:            0xFFFF_9000_004F_FFFFu64,
 
-        kernel_stack_region_start:  0xFFFF_FF80_0000_0000u64,
-        kernel_stack_region_end:    0xFFFF_FFFF_FFFF_FFFEu64,
+    kernel_stack_region_start:  0xFFFF_FF80_0000_0000u64,
+    kernel_stack_region_end:    0xFFFF_FFFF_FFFF_FFFEu64,
     kernel_pages_end:           0xFFFF_FFFF_FFFF_FFFFu64,
 
 
