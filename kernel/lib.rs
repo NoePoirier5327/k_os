@@ -58,23 +58,23 @@ pub extern "C" fn kernel_start(multiboot2_info_ptr : u64) -> ! {
         crate::disp_warning!("Unaligned multiboot2 information pointer.");
     }
 
-    crate::disp_info!("Initialization of the cpu execution context.");
+    crate::disp_info!("Initializing the cpu execution context.");
     CPU_CONTEXT.init();
 
-    crate::disp_info!("Initialization of the interruption controller.");
+    crate::disp_info!("Initializing the interruption controller.");
     { INTERRUPTION_CONTROLLER.lock().init(); }
 
     // On initialise le kernel.
-    crate::disp_info!("Initialization of the memory interface.");
+    crate::disp_info!("Initializing the memory interface.");
     MemoryInterface::init(phys_mem_offset, multiboot2_info_ptr);
 
-    crate::disp_info!("Initialization of the kernel heap.");
+    crate::disp_info!("Initializing the kernel heap.");
     MemoryInterface::with_allocator(|frame_allocator, mapper| {
         memory::heap::init_heap(mapper, frame_allocator)
             .expect("Failed to initialize kernel's heap ");
     });
 
-    crate::disp_info!("Initialization of the tasker.");
+    crate::disp_info!("Initializing of the tasker.");
     Tasker::init();
 
     crate::disp_info!("Initialization of the syscall support.");
