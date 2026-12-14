@@ -1,6 +1,4 @@
-//! Module d'affichage de caractère dans le buffer vga. <br>
-//! Code tiré du tutoriel de Philipp Opermann.<br>
-//! <https://os.phil-opp.com/vga-text-mode/>
+//! Module d'affichage de caractère dans le buffer vga.
 
 // TODO Gérer l'affichage des accents de UTF-8 vers CP437
 
@@ -22,6 +20,7 @@ pub fn init(physical_memory_offset: u64) {
     WRITER.call_once(|| {
         Mutex::new(Writer { 
             column_position: 0,
+            line_position: 0,
             color_code: ColorCode::new(Color::LightGray, Color::Black),
             buffer: unsafe {
                 &mut *((0xB8000 + physical_memory_offset) as *mut Buffer)
@@ -124,6 +123,7 @@ struct Buffer {
 /// Structure de contrôle de l'affichage de caractères.
 pub struct Writer {
     column_position: usize,
+    line_position: usize,
     color_code: ColorCode,
     buffer: &'static mut Buffer,
 }
@@ -132,16 +132,31 @@ impl Writer {
     /// Fonction gérant le cas où l'on rencontre le caractère de nouvelle ligne.<br>
     /// Elle remonte l'affichage et supprime la ligne qui sort du buffer..
     fn new_line(&mut self) {
-        for row in 1..BUFFER_HEIGHT {
+        // Dans tous les cas, on replace l'indice de colonne en début de ligne.
+        self.column_position = 0;
+
+        // Si self.line_position != BUFFER_HEIGHT - 1 alors
+        // on déplace la ligne cible vers le bas.
+        if self.line_position != BUFFER_HEIGHT - 1 {
+            self.line_position += 1;
+            return;
+        }
+
+        // sinon, on décale tous les caractères vers le haut ce qui fait que la ligne d'indice 0 est réécrite.
+        for row in 0..BUFFER_HEIGHT-1 {
             for col in 0..BUFFER_WIDTH {
-                let index = row * BUFFER_WIDTH + col;
+                // On prend le caractère de la ligne sous row.
+                let index = (row + 1) * BUFFER_WIDTH + col;
                 let character = self.buffer.chars[index].read();
-                let index = (row - 1) * BUFFER_WIDTH + col;
+
+                // Pour le placer sur la ligne à row.
+                let index = row * BUFFER_WIDTH + col;
                 self.buffer.chars[index].write(character);
             }
         }
+
+        // Puis, on néttoie la ligne du bas.
         self.clear_row(BUFFER_HEIGHT - 1);
-        self.column_position = 0;
     }
 
     /// Fonction de supression de ligne dans l'affichage.
@@ -173,7 +188,8 @@ impl Writer {
                     self.new_line();
                 }
 
-                let row = BUFFER_HEIGHT - 1;
+                //let row = BUFFER_HEIGHT - 1;
+                let row = self.line_position;
                 let col = self.column_position;
 
                 let color_code = self.color_code;
@@ -212,7 +228,7 @@ impl Writer {
         self.color_code = ColorCode::new(ft_color, bg_color);
     }
 
-    /// Néttoie l'entieretée du buffer vga.
+    /// Néttoie l'entièretée du buffer vga et replace les indexs d'écritures en haut de l'écran.
     pub fn clear_screen(&mut self) {
         let blank = ScreenChar {
             ascii_character: b' ',
@@ -222,6 +238,9 @@ impl Writer {
         for c in &mut self.buffer.chars {
             c.write(blank);
         }
+
+        self.column_position = 0;
+        self.line_position = 0;
     }
 }
 
