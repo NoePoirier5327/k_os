@@ -1,7 +1,7 @@
 [bits 64]
 section .boottext
 
-extern kernel_start
+extern kernel_init
 extern __bss_start
 extern __bss_end
 global boot
@@ -33,7 +33,7 @@ boot:
   mov rdi, r8                 ; 1er argument, on récupère le pointeur multiboot2.
   mov rsi, 0xFFFF800000000000 ; 2nd argument, physical memory offset x86_64
 
-  mov rax, kernel_start ; Pour accéder au début du noyau en higher-half
+  mov rax, kernel_init ; Pour accéder au début du noyau en higher-half
   call rax
   hlt
 

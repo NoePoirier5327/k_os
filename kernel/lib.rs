@@ -23,26 +23,40 @@ use arch::hal::cpu::CpuContext;
 use arch::hal::syscalls::SyscallInterface;
 use tasker::Tasker;
 use memory::MemoryInterface;
+use memory::stack::KernelStack16Kib;
 
-fn test1() {
-    loop {
-        crate::disp_debug!("This is displayed by a kernel process.");
-    }
+
+/// Fonction principale du noyau, est chargée après que le noyau soit initialisé sur sa pile de
+/// démarrage.
+extern "C" fn kernel_main() -> ! {
+    // On termine l'initilisation des composantes qui ont besoin de la pile finale.
+    crate::disp_info!("Initializing the tasker.");
+    Tasker::init();
+
+    crate::disp_info!("Initializing the syscall support.");
+    SYSCALL_INTERFACE.init();
+
+    crate::disp_info!("Enabling cpu's interruptions.");
+    x86_64::instructions::interrupts::enable();
+
+    Tasker::on_instance(|tasker| {
+        // Qu'on supperpose à un processus utilisateur monothread.
+        static ELF_BYTES: &fs::elf::AlignedElfBinary<[u8]> = &fs::elf::AlignedElfBinary(*include_bytes!("../user/hello_world/hello"));
+        let _ = tasker.create_user_process_with_elf_entry("Hello", 0, &ELF_BYTES.0)
+            .expect("An error occured during a user process creation ");
+    });
+
+    // On attend une nouvelle intérruption de séquence.
+    arch::hal::instructions::hlt_loop();
 }
 
-fn test2() {
-    loop {
-        crate::disp_debug!("This is displayed by the same process but not the same thread.");
-    }
-}
-
-/// Fonction principal du noyau, elle est appelée par grub après son chargement.<br>
-/// "no_mangle" garde le nom "_start" intact pour que l'assembleur le trouve.
+/// Fonction de démarrage du noyau, elle est appelée par grub après son chargement.
+/// "no_mangle" garde le nom "kernel_init" intact pour que l'assembleur le trouve.
 ///
 /// # Argument
 /// * `multiboot_info_ptr` : pointeur multiboot2 permettant la cartographie de la mémoire pour être utilisé par le noyau ensuite.
 #[unsafe(no_mangle)]
-pub extern "C" fn kernel_start(multiboot2_info_ptr : u64) -> ! {   
+pub extern "C" fn kernel_init(multiboot2_info_ptr : u64) -> ! {   
     // On initialise les composantes mémoire globale avant le kernel.
     let phys_mem_offset = 0xFFFF_8000_0000_0000u64;
 
@@ -74,29 +88,31 @@ pub extern "C" fn kernel_start(multiboot2_info_ptr : u64) -> ! {
             .expect("Failed to initialize kernel's heap ");
     });
 
-    crate::disp_info!("Initializing the tasker.");
-    Tasker::init();
+    crate::disp_info!("Switching main kernel thread stack to a clean one.");
+    unsafe {
+        let stack_top = MemoryInterface::on_instance_mut(|mem| mem.allocate_stack_top());
 
-    crate::disp_info!("Initializing the syscall support.");
-    SYSCALL_INTERFACE.init();
+        let stack = KernelStack16Kib::allocate(stack_top).expect("Failed to allocate new kernel stack.");
+        core::mem::forget(stack); // Cette pile vie toute la durée de vie du kernel donc pas besoin de la désallouer.
 
-    crate::disp_info!("Enabling cpu's interruptions.");
-    x86_64::instructions::interrupts::enable();
+        enter_kernel_main(stack_top.as_u64(), kernel_main)  // Ne revient jamais à l'appelant.
+    }
+}
 
-    Tasker::on_instance(|tasker| {
-        // On créer un processus kernel à deux threads.
-        let kernel_pid = tasker.create_kernel_process("Test", test1 as *const () as usize as u64)
-            .expect("An error occured during a kernel process creation ");
-        tasker.create_kernel_thread(kernel_pid, test2 as *const () as usize as u64)
-            .expect("An error occured during a kernel thread creation ");
-
-        // Qu'on supperpose à un processus utilisateur monothread.
-        static ELF_BYTES: &fs::elf::AlignedElfBinary<[u8]> = &fs::elf::AlignedElfBinary(*include_bytes!("../user/hello_world/hello"));
-        let _ = tasker.create_user_process_with_elf_entry("Hello", 0, &ELF_BYTES.0)
-            .expect("An error occured during a user process creation ");
-    });
-
-    arch::hal::instructions::hlt_loop();
+/// Trampoline entre `kernel_init` et `kernel_main`, place le nouveau pointeur de pile avant de
+/// sauter vers `kernel_main`.
+///
+/// # Arguments
+/// * `stack_top` nouveau sommet de pile noyau principale chargé par la fonction.
+/// * `continuation` adresse vers `kernel_main`.
+#[unsafe(naked)]
+unsafe extern "sysv64" fn enter_kernel_main(stack_top: u64, continuation: extern "C" fn() -> !) -> ! {
+    core::arch::naked_asm!(
+        "mov rsp, rdi", // On charge la nouvelle pile.
+        "and rsp, -16", // On vérifie l'alignement.
+        "call rsi",     // On appelle kernel_main.
+        "ud2"           // On précise qu'on ne revient pas.
+    )
 }
 
 /// Interface de gestion de la panique.
