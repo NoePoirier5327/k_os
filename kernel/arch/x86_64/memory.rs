@@ -215,6 +215,7 @@ impl X86_64FrameAllocator {
 
             self.current_address = frame_end;
 
+            // On empêche l'allocation d'un cadre dans les pages du code du kernel.
             if addr == 0 || (addr < kernel_end && frame_end > kernel_start) {
                 continue;
             }
