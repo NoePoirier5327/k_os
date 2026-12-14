@@ -74,10 +74,10 @@ pub extern "C" fn kernel_start(multiboot2_info_ptr : u64) -> ! {
             .expect("Failed to initialize kernel's heap ");
     });
 
-    crate::disp_info!("Initializing of the tasker.");
+    crate::disp_info!("Initializing the tasker.");
     Tasker::init();
 
-    crate::disp_info!("Initialization of the syscall support.");
+    crate::disp_info!("Initializing the syscall support.");
     SYSCALL_INTERFACE.init();
 
     crate::disp_info!("Enabling cpu's interruptions.");
