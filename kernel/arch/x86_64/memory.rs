@@ -31,7 +31,9 @@ use x86_64::{
 
 use multiboot2::{BootInformation, BootInformationHeader, MemoryMapTag};
 use crate::arch::hal::memory::{FrameAllocatorTrait, MapperTrait};
-use crate::memory::types::{MemoryAllocationError, Page, PageFlags, PhysAddr, PhysFrame, VirtAddr};
+use crate::arch::hal::addr::{VirtAddr, PhysAddr};
+use crate::arch::hal::paging::{Page, PageFlags, PhysFrame};
+use crate::arch::hal::error::MemoryAllocationError;
 use crate::memory::MemoryInterface;
 
 // Adresses de début et fin du kernel.

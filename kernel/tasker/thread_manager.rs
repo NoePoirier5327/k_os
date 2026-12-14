@@ -4,7 +4,7 @@
 pub mod thread;
 
 use alloc::collections::btree_map::BTreeMap;
-use crate::memory::types::VirtAddr;
+use crate::arch::hal::addr::VirtAddr;
 use super::process_manager::process::PId;
 use crate::tasker::{TaskerResult, TaskerError};
 use crate::memory::stack::{KernelStack16Kib, UserStack16Kib};

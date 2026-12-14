@@ -6,7 +6,7 @@ use super::super::process_manager::process::PId;
 use crate::arch::hal::memory::MapperTrait;
 use crate::arch::hal::interrupts::{new_kernel_interruption_stack_frame, new_user_interruption_stack_frame};
 use crate::memory::stack::{KernelStack16Kib, UserStack16Kib};
-use crate::memory::types::VirtAddr;
+use crate::arch::hal::addr::VirtAddr;
 use crate::tasker::{TaskerResult, TaskerError};
 
 /// Identifiant d'un thread.

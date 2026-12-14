@@ -1,7 +1,9 @@
 //! Module de gestion de pile kernel.
 
 use alloc::vec::Vec;
-use super::types::{VirtAddr, PageFlags, Page, PhysFrame, InclusivePageRange, MemoryAllocationError};
+use crate::arch::hal::addr::VirtAddr;
+use crate::arch::hal::paging::{Page, PhysFrame, PageFlags, InclusivePageRange};
+use crate::arch::hal::error::MemoryAllocationError;
 use crate::arch::hal::memory::{FrameAllocatorTrait, MapperTrait, MemoryLayout};
 use crate::arch::MEMORY_LAYOUT;
 use crate::memory::MemoryInterface;

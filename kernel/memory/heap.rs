@@ -6,7 +6,9 @@ pub mod linked_list;
 pub mod fixed_size_block;
 
 use fixed_size_block::FixedSizeBlockAllocator;
-use crate::memory::types::{InclusivePageRange, Page, PageFlags, VirtAddr, MemoryAllocationError};
+use crate::arch::hal::addr::VirtAddr;
+use crate::arch::hal::error::MemoryAllocationError;
+use crate::arch::hal::paging::{InclusivePageRange, Page, PageFlags};
 use crate::arch::hal::memory::{FrameAllocator, FrameAllocatorTrait, Mapper, MapperTrait, MemoryLayout};
 use crate::arch::MEMORY_LAYOUT;
 

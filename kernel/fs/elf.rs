@@ -1,6 +1,7 @@
 use goblin::elf::{Elf, program_header::PT_LOAD};
 use crate::arch::hal::memory::{FrameAllocatorTrait, MapperTrait};
-use crate::memory::types::{InclusivePageRange, Page, PageFlags, VirtAddr};
+use crate::arch::hal::paging::{InclusivePageRange, Page, PageFlags};
+use crate::arch::hal::addr::VirtAddr;
 use crate::memory::MemoryInterface;
 
 #[repr(align(2048))]

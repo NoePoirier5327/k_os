@@ -4,7 +4,7 @@ use x86_64::structures::idt::{HandlerFunc, InterruptDescriptorTable, InterruptSt
 use pic8259::ChainedPics;
 use spin::{Lazy, Mutex};
 use super::gdt::X86_64CPU_CONTEXT_INTERFACE;
-use crate::memory::types::VirtAddr;
+use crate::arch::hal::addr::VirtAddr;
 use crate::tasker::Tasker;
 use core::arch::naked_asm;
 use crate::{println, print};

@@ -1,13 +1,12 @@
 //! Module global de la gestion de mémoire.
 
 use spin::{Once, Mutex};
-use types::{PhysAddr, VirtAddr};
 use stack::KernelStackAllocator;
 use crate::arch::without_interrupts;
 use crate::arch::hal::memory::{FrameAllocator, Mapper, init_kernel_memory};
+use crate::arch::hal::addr::{VirtAddr, PhysAddr};
 
 pub mod string;
-pub mod types;
 pub mod heap;
 pub mod stack;
 

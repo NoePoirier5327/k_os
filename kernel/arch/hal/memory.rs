@@ -1,6 +1,8 @@
 //! Module de gestion des allocations mémoires globales.
 
-use crate::memory::types::{PhysFrame, PhysAddr, Page, PageFlags, VirtAddr, MemoryAllocationError};
+use super::paging::{PhysFrame, Page, PageFlags};
+use super::error::MemoryAllocationError;
+use super::addr::{PhysAddr, VirtAddr};
 
 #[cfg(target_arch = "x86_64")]
 pub use crate::arch::x86_64::memory::{new_user_mapper, init_kernel_memory, X86_64FrameAllocator as FrameAllocator, X86_64Mapper as Mapper};

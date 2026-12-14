@@ -5,7 +5,7 @@ use alloc::collections::btree_set::BTreeSet;
 use alloc::string::String;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use crate::arch::hal::memory::{Mapper, MapperTrait, new_user_mapper};
-use crate::memory::types::VirtAddr;
+use crate::arch::hal::addr::VirtAddr;
 use crate::memory::stack::UserStackAllocator;
 use super::super::thread_manager::thread::TId;
 use crate::tasker::{TaskerError, TaskerResult};
