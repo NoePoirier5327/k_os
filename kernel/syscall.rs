@@ -60,9 +60,7 @@ pub unsafe extern "sysv64" fn generic_syscall_dispatcher(
 /// - `dummy` : argument inutile.
 fn sys_disp(msg: u64, msg_len: u64, _dummy: u64) -> i64 {
     use crate::memory::string::string_extraction::{extract_str_with_len, StringExtractionError};
-    let to_disp = match unsafe {
-        extract_str_with_len(msg, msg_len as usize, MAX_SYS_DISP_STR_SIZE)
-    } {
+    let to_disp = match unsafe { extract_str_with_len(msg, msg_len as usize, MAX_SYS_DISP_STR_SIZE) } {
         Ok(msg) => msg,
         Err(e) => {
             match e {
