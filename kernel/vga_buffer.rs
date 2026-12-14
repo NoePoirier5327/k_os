@@ -275,9 +275,7 @@ pub fn _print(args: fmt::Arguments) {
 /// * `ft_color` : nouvelle couleur du texte.
 /// * `bg_color` : nouvelle couleur du fond du texte.
 pub fn set_writer_color(ft_color : Color, bg_color : Color) {
-    use x86_64::instructions::interrupts;
-
-    interrupts::without_interrupts(|| {
+    crate::arch::without_interrupts(|| {
         WRITER
             .get()
             .expect("The writer is not initialized.")
@@ -288,9 +286,7 @@ pub fn set_writer_color(ft_color : Color, bg_color : Color) {
 
 /// Rétabli la couleur par défaut du writer courant.
 pub fn set_default_writer_color() {
-    use x86_64::instructions::interrupts;
-
-    interrupts::without_interrupts(|| {
+    crate::arch::without_interrupts(|| {
         WRITER
             .get()
             .expect("The writer is not initialized.")
@@ -301,9 +297,7 @@ pub fn set_default_writer_color() {
 
 /// Néttoie le buffer vga du writer courant.
 pub fn clear_screen() {
-    use x86_64::instructions::interrupts;
-
-    interrupts::without_interrupts(|| {
+    crate::arch::without_interrupts(|| {
         WRITER
             .get()
             .expect("The writer is not initialized.")
