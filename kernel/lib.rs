@@ -39,8 +39,10 @@ extern "C" fn kernel_main() -> ! {
     crate::disp_info!("Enabling cpu's interruptions.");
     x86_64::instructions::interrupts::enable();
 
+    crate::disp_info!("Cleaning screen to enter user space.");
+    vga_buffer::clear_screen();
+
     Tasker::on_instance(|tasker| {
-        // Qu'on supperpose à un processus utilisateur monothread.
         static ELF_BYTES: &fs::elf::AlignedElfBinary<[u8]> = &fs::elf::AlignedElfBinary(*include_bytes!("../user/hello_world/hello"));
         let _ = tasker.create_user_process_with_elf_entry("Hello", 0, &ELF_BYTES.0)
             .expect("An error occured during a user process creation ");
