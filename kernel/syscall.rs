@@ -45,7 +45,7 @@ pub unsafe extern "sysv64" fn generic_syscall_dispatcher(
         Some(Some(handler)) => handler(arg1, arg2, arg3),
 
         _ => {
-            crate::disp_warning!("Syscall `0x{:x}` doesn't exist.", id);
+            crate::disp_warning!("Syscall `0x{:x}` doesn't exist or isn't implemented yet.", id);
             ENOSYS
         }
     }
