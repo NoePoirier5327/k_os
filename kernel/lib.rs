@@ -101,8 +101,8 @@ pub extern "C" fn kernel_init(multiboot2_info_ptr : u64) -> ! {
     }
 }
 
-/// Trampoline entre `kernel_init` et `kernel_main`, place le nouveau pointeur de pile avant de
-/// sauter vers `kernel_main`.
+/// Trampoline entre `kernel_init` et `kernel_main`, place le nouveau pointeur de pile sain avant 
+/// de sauter vers `kernel_main`.
 ///
 /// # Arguments
 /// * `stack_top` nouveau sommet de pile noyau principale chargé par la fonction.
@@ -113,7 +113,7 @@ unsafe extern "sysv64" fn enter_kernel_main(stack_top: u64, continuation: extern
         "mov rsp, rdi", // On charge la nouvelle pile.
         "and rsp, -16", // On vérifie l'alignement.
         "call rsi",     // On appelle kernel_main.
-        "ud2"           // On précise qu'on ne revient pas.
+        "ud2"           // Lève une erreur si on revient.
     )
 }
 
