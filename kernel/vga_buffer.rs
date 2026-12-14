@@ -256,11 +256,10 @@ macro_rules! println {
 #[doc(hidden)]
 pub fn _print(args: fmt::Arguments) {
     use core::fmt::Write;
-    use x86_64::instructions::interrupts;
 
     // On interrompt les interruptions pour éviter de corrompre la pile du thread courant et faire
     // en sorte que le verrou sur le writer soit libéré avant de passer à la suite.
-    interrupts::without_interrupts(|| {
+    crate::arch::without_interrupts(|| {
         WRITER
             .get()
             .expect("The writer is not initialized.")
