@@ -66,7 +66,7 @@ pub unsafe fn init_kernel_memory(
         Efer::write(efer);
     }
 
-    crate::disp_info!("Initialization of the SSE support.");
+    crate::disp_info!("Initializing the SSE support.");
     unsafe {
         // On active FXSAVE/FXRSTOR et les exceptions SIMD dans CR4
         let mut cr4 = Cr4::read();
