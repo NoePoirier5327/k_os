@@ -7,6 +7,6 @@ pub mod syscalls;
 pub mod memory;
 pub mod instructions;
 pub mod addr;
-pub mod alignement;
+pub mod alignment;
 pub mod paging;
 pub mod error;

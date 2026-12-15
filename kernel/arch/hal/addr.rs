@@ -1,7 +1,7 @@
 //! Module de manipulation de l'adressage dans le noyau k_os, implémente les adresses physique et
 //! les adresses virtuelles etc...
 
-use super::alignement::align_down;
+use super::alignment::align_down;
 
 /// Représente une adresse mémoire physique.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
