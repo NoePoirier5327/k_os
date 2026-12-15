@@ -5,9 +5,6 @@
 /// # Panic
 /// Si alignment n'est pas une puissance de deux la fonction panique.
 pub const fn align_down(addr: u64, alignment: u64) -> u64 {
-    if !alignment.is_power_of_two() {
-        panic!("The alignment should be a power of two.");
-    }
-
+    assert!(alignment.is_power_of_two(), "The alignment should be a power of two.");
     addr & !(alignment - 1)
 }
