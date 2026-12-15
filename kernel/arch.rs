@@ -2,8 +2,6 @@
 // NOTE Ne supporte que le x86_64 pour le moment.
 
 mod x86_64;
-
-/// Module d'abstraction global, c'est à lui que seront fait les appelles.
 pub mod hal;
 
 // Définition des interface génériques d'appelle aux interruptions

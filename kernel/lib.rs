@@ -1,4 +1,9 @@
-//! Fichier principal du kernel, chargé par grub au démarrage dans start.asm.
+//! Point d'entrée du noyau kos.
+//!
+//! La fonction chargé par grub au démarrage dans boot/src/boot.asm est `kernel_init`.
+//!
+//! Elle initialise les composantes mémoires et processeur avant de passer sur `kernel_main` dans
+//! laquelle le kernel est en mode stable, cette fonction charge l'espace utilisateur.
 
 #![no_std]
 #![no_main]
@@ -26,9 +31,10 @@ use memory::MemoryInterface;
 use memory::stack::KernelStack16Kib;
 
 
-/// Fonction principale du noyau, est chargée après que le noyau soit initialisé sur sa pile de
+/// Fonction principale du noyau, est chargée après que le noyau se soit initialisé sur sa pile de
 /// démarrage.
-extern "C" fn kernel_main() -> ! {
+/// Est jugée suffisemment stable pour charger l'espace utilisateur.
+pub extern "C" fn kernel_main() -> ! {
     // On termine l'initilisation des composantes qui ont besoin de la pile finale.
     crate::disp_info!("Initializing the tasker.");
     Tasker::init();

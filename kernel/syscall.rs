@@ -1,3 +1,6 @@
+//! Module sur la gestion et l'implémentation des appels système peut importe l'architecture cible
+//! du système d'exploitation.
+
 // Codes de retour d'un syscall calqués sur les conventions linux.
 /// Syscall demandé non implémenté.
 const ENOSYS : i64 = 38;
