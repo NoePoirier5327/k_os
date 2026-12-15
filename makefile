@@ -61,4 +61,5 @@ run-log:
 	qemu-system-x86_64 -drive format=raw,file=bin/k_os.iso -d int,cpu_reset -D qemu.log -no-reboot
 
 clean:
-	rm bin/*
+	cargo clean
+	rm -rR bin/*
