@@ -146,7 +146,7 @@ impl Tasker {
     /// # Return
     /// Si tout va bien, renvoie l'identifiant du nouveau thread.
     /// Sinon, si processus parent inaccessible ou pas du type utilisateur, renvoie une erreur.
-    // NOTE L'argument user_stack_size ne sert à rien car pas de pile à taille variable implémenté.
+    // FIXME L'argument user_stack_size ne sert à rien car pas de pile à taille variable implémenté.
     pub fn create_user_thread(
         &mut self,
         parent_pid: PId,
