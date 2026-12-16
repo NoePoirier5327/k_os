@@ -1,3 +1,9 @@
+//! Module de manipulation des binaires elf64 et elf32 pour qu'il soit exécuté par kos.
+
+mod elf32;
+mod elf64;
+pub mod error;
+
 use goblin::elf::{Elf, program_header::PT_LOAD};
 use crate::arch::hal::memory::{FrameAllocatorTrait, MapperTrait};
 use crate::arch::hal::paging::{InclusivePageRange, Page, PageFlags};
@@ -8,26 +14,30 @@ use crate::memory::MemoryInterface;
 pub struct AlignedElfBinary<T: ?Sized>(pub T);
 
 
-/// Charge un executable elf64 pour x86_64 dans la zone mémoire utilisateur.
+/// Charge un executable au format elf dans la zone mémoire utilisateur.
 ///
 /// # Arguments
 /// - `elf_bytes`: contenu du fichier elf64 à chargé en mémoire.
 /// - `user_mapper`: mapper utilisateur chargé de charger l'elf en zone utilisateur.
 ///
 /// # Return
-/// Adresse virtuelle du programme en mémoire.
+/// * `Ok(VirtAddr)` Adresse virtuelle du programme en mémoire.
+/// * `Err(ElfError::InvalidFormat)` Format invalide (on détecte que ça n'est pas un elf).
 ///
 /// # Safety
 /// - L'executable en paramètre doit être lié pour être dans la zone utilisateur.
-/// - L'architecture cible des executables doit être x86_64.
+/// - L'architecture cible doit être la même que celle que le programme implémente.
 pub unsafe fn load_elf(
     elf_bytes: &[u8],
     user_mapper: &mut dyn MapperTrait
-) -> VirtAddr {
+) -> Result<VirtAddr, error::ElfError> {
     let elf = Elf::parse(elf_bytes).expect("Invalid elf64 file.");
+
     let virt_mem_offset = VirtAddr::new(MemoryInterface::on_instance(|mem| mem.get_phys_mem_offset().as_u64()));
 
+    // On parcours les en-têtes de programme détectées.
     for phdr in &elf.program_headers {
+        // Si on ne peut pas charger cette section alors on passe à la suite.
         if phdr.p_type != PT_LOAD {
             continue;
         }
@@ -89,5 +99,5 @@ pub unsafe fn load_elf(
         }
     }
 
-    VirtAddr::new(elf.entry)
+    Ok(VirtAddr::new(elf.entry))
 }

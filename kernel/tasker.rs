@@ -4,7 +4,9 @@
 mod process_manager;
 mod thread_manager;
 mod scheduler;
+pub mod error;
 
+use error::{TaskerError, TaskerResult};
 use process_manager::ProcessManager;
 use thread_manager::ThreadManager;
 use scheduler::Scheduler;
@@ -87,8 +89,14 @@ impl Tasker {
         let pid = self.process_manager.create_user_process(name);
         let user_mapper = self.process_manager.get_mut(pid)?.get_user_mapper()?;
 
-        // On parse le elf
+        // On charge l'exécutable elf.
         let elf_entry_point = unsafe { crate::elf::load_elf(elf_bytes, user_mapper) };
+
+        // On remonte l'erreur s'il y en a eu une.
+        let elf_entry_point = match elf_entry_point {
+            Ok(ok) => ok,
+            Err(_) => {return Err(TaskerError::ElfLoadingFailed)}
+        };
 
         // puis, on alloue l'enfant du nouveau processus sur le point d'entré du elf.
         self.create_user_thread(pid, user_stack_size, elf_entry_point.as_u64())?;
@@ -318,22 +326,3 @@ impl Tasker {
         })
     }
 }
-
-/// Type centralisant les erreurs de l'interface de gestion des processus.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TaskerError {
-    /// On ne trouve pas de processus avec l'identifiant en paramètre.
-    ProcessNotFound(PId),
-
-    /// On ne trouve pas de thread avec l'identifiant en paramètre.
-    ThreadNotFound(TId),
-
-    /// On manipule un processus n'ayant pas le type auquel on s'attendait.
-    WrongProcessKind,
-
-    /// On essaie d'ajouter un élément qui existe déjà.
-    AlreadyExists,
-}
-
-/// Interface de manipulation des resultats pouvant renvoyer des Result.
-pub type TaskerResult<T> = Result<T, TaskerError>;
