@@ -88,7 +88,7 @@ impl Tasker {
         let user_mapper = self.process_manager.get_mut(pid)?.get_user_mapper()?;
 
         // On parse le elf
-        let elf_entry_point = unsafe { crate::fs::elf::load_elf(elf_bytes, user_mapper) };
+        let elf_entry_point = unsafe { crate::elf::load_elf(elf_bytes, user_mapper) };
 
         // puis, on alloue l'enfant du nouveau processus sur le point d'entré du elf.
         self.create_user_thread(pid, user_stack_size, elf_entry_point.as_u64())?;

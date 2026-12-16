@@ -19,6 +19,7 @@ pub mod memory;
 pub mod arch;
 pub mod syscall;
 pub mod fs;
+pub mod elf;
 
 use core::panic::PanicInfo;
 use arch::{INTERRUPTION_CONTROLLER, CPU_CONTEXT, SYSCALL_INTERFACE};
@@ -49,7 +50,7 @@ pub extern "C" fn kernel_main() -> ! {
     vga_buffer::clear_screen();
 
     Tasker::on_instance(|tasker| {
-        static ELF_BYTES: &fs::elf::AlignedElfBinary<[u8]> = &fs::elf::AlignedElfBinary(*include_bytes!("../user/hello_world/hello"));
+        static ELF_BYTES: &elf::AlignedElfBinary<[u8]> = &elf::AlignedElfBinary(*include_bytes!("../user/hello_world/hello"));
         let _ = tasker.create_user_process_with_elf_entry("Hello", 0, &ELF_BYTES.0)
             .expect("An error occured during a user process creation ");
     });
