@@ -15,6 +15,7 @@ use thread_manager::thread::{TId, ThreadState};
 use spin::{Once, Mutex};
 use alloc::string::String;
 use crate::arch::without_interrupts;
+use crate::arch::hal::addr::VirtAddr;
 use crate::memory::MemoryInterface;
 use crate::memory::stack::{KernelStack16Kib, UserStack16Kib};
 
@@ -59,8 +60,13 @@ impl Tasker {
     /// * `entry_point`: point d'entrée du thread attâché au processus.
     ///
     /// # Return
-    /// Identifiant du nouveau processus.
-    pub fn create_kernel_process(&mut self, name: impl Into<String>, entry_point: u64) -> TaskerResult<PId> {
+    /// Ok(pid) Identifiant du nouveau processus.
+    /// Err(err) Erreur à la création du processus.
+    pub fn create_kernel_process(
+        &mut self,
+        name: impl Into<String>,
+        entry_point: VirtAddr
+    ) -> TaskerResult<PId> {
         // On alloue le nouveau processus
         let pid = self.process_manager.create_kernel_process(name);
 
@@ -90,16 +96,16 @@ impl Tasker {
         let user_mapper = self.process_manager.get_mut(pid)?.get_user_mapper()?;
 
         // On charge l'exécutable elf.
-        let elf_entry_point = unsafe { crate::elf::load_elf(elf_bytes, user_mapper) };
+        let entry_point = unsafe { crate::elf::load_elf(elf_bytes, user_mapper) };
 
         // On remonte l'erreur s'il y en a eu une.
-        let elf_entry_point = match elf_entry_point {
+        let entry_point = match entry_point {
             Ok(ok) => ok,
             Err(_) => {return Err(TaskerError::ElfLoadingFailed)}
         };
 
         // puis, on alloue l'enfant du nouveau processus sur le point d'entré du elf.
-        self.create_user_thread(pid, user_stack_size, elf_entry_point.as_u64())?;
+        self.create_user_thread(pid, user_stack_size, entry_point)?;
 
         // Et on renvoie son identifiant.
         Ok(pid)
@@ -117,7 +123,7 @@ impl Tasker {
     pub fn create_kernel_thread(
         &mut self,
         parent_pid: PId,
-        entry_point: u64,
+        entry_point: VirtAddr,
     ) -> TaskerResult<TId> {
         let process = self.process_manager.get(parent_pid)?;
         if process.get_kind() == ProcessKind::User {
@@ -159,7 +165,7 @@ impl Tasker {
         &mut self,
         parent_pid: PId,
         user_stack_size: usize,
-        entry_point: u64,
+        entry_point: VirtAddr,
     ) -> TaskerResult<TId> {
         let process = self.process_manager.get_mut(parent_pid)?;
         if process.get_kind() == ProcessKind::Kernel {

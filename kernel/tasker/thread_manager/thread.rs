@@ -2,12 +2,15 @@
 //! Un thread doit forcément être associé à un processus parent.
 
 use core::sync::atomic::{AtomicUsize, Ordering};
-use super::super::process_manager::process::PId;
+
+use crate::arch::hal::addr::VirtAddr;
 use crate::arch::hal::memory::MapperTrait;
 use crate::arch::hal::interrupts::{new_kernel_interruption_stack_frame, new_user_interruption_stack_frame};
+
 use crate::memory::stack::{KernelStack16Kib, UserStack16Kib};
-use crate::arch::hal::addr::VirtAddr;
+
 use crate::tasker::{TaskerResult, TaskerError};
+use crate::tasker::process_manager::process::PId;
 
 /// Identifiant d'un thread.
 /// Sert à se référer à un thread dans un processus.
@@ -37,7 +40,11 @@ impl Thread {
     ///
     /// # Return
     /// Nouveau thread kernel associé au point d'entré en paramètre.
-    pub fn new_kernel(parent_pid: PId, entry_point: u64, kernel_stack: KernelStack16Kib) -> Self {
+    pub fn new_kernel(
+        parent_pid: PId,
+        entry_point: VirtAddr,
+        kernel_stack: KernelStack16Kib
+    ) -> Self {
         Self {
             tid: NEXT_TID.fetch_add(1usize, Ordering::Relaxed),
             parent_pid,
@@ -64,7 +71,13 @@ impl Thread {
     ///
     /// # Return
     /// Nouveau thread utilisateur associé au point d'entré en paramètre.
-    pub fn new_user(parent_pid: PId, entry_point: u64, user_stack_top: VirtAddr, kernel_stack: KernelStack16Kib, user_stack: UserStack16Kib) -> Self {
+    pub fn new_user(
+        parent_pid: PId,
+        entry_point: VirtAddr,
+        user_stack_top: VirtAddr,
+        kernel_stack: KernelStack16Kib,
+        user_stack: UserStack16Kib
+    ) -> Self {
         Self {
             tid: NEXT_TID.fetch_add(1usize, Ordering::Relaxed),
             parent_pid,

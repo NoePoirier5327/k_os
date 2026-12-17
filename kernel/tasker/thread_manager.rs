@@ -35,10 +35,10 @@ impl ThreadManager {
     pub fn create_kernel_thread(
         &mut self,
         parent_pid: PId,
-        entry: u64,
+        entry_point: VirtAddr,
         kernel_stack: KernelStack16Kib
     ) -> TId {
-        let thread = Thread::new_kernel(parent_pid, entry, kernel_stack);
+        let thread = Thread::new_kernel(parent_pid, entry_point, kernel_stack);
         let tid = thread.get_tid();
         self.threads.insert(tid, thread);
         tid
@@ -57,12 +57,12 @@ impl ThreadManager {
     pub fn create_user_thread(
         &mut self,
         parent_pid: PId,
-        entry: u64,
+        entry_point: VirtAddr,
         user_stack_top: VirtAddr,
         kernel_stack: KernelStack16Kib,
         user_stack: UserStack16Kib
     ) -> TId {
-        let thread = Thread::new_user(parent_pid, entry, user_stack_top, kernel_stack, user_stack);
+        let thread = Thread::new_user(parent_pid, entry_point, user_stack_top, kernel_stack, user_stack);
         let tid = thread.get_tid();
         self.threads.insert(tid, thread);
         tid

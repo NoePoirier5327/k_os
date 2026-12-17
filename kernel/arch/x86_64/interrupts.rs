@@ -3,11 +3,12 @@
 use x86_64::structures::idt::{HandlerFunc, InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode};
 use pic8259::ChainedPics;
 use spin::{Lazy, Mutex};
-use super::gdt::X86_64CPU_CONTEXT_INTERFACE;
-use crate::arch::hal::addr::VirtAddr;
-use crate::tasker::Tasker;
 use core::arch::naked_asm;
+
+use super::gdt::X86_64CPU_CONTEXT_INTERFACE;
 use crate::{println, print};
+use crate::tasker::Tasker;
+use crate::arch::hal::addr::VirtAddr;
 use crate::arch::hal::interrupts::{InterruptionType, InterruptionController};
 
 /// Interface globale du contrôleur d'interruption pic.
@@ -328,7 +329,7 @@ struct X86_64InterruptionStackFrame {
 /// De même pour exec_entry_point.
 pub unsafe fn new_kernel_interruption_stack_frame(
     kernel_stack_top: VirtAddr,
-    exec_entry_point: u64,
+    exec_entry_point: VirtAddr,
 ) -> VirtAddr {
     // On récupère les segments de données kernel.
     let selectors = X86_64CPU_CONTEXT_INTERFACE.get_selectors();
@@ -348,7 +349,7 @@ pub unsafe fn new_kernel_interruption_stack_frame(
         cs: kernel_cs,
         ss: kernel_ss,
         rsp: kernel_stack_top.as_u64(),
-        rip: exec_entry_point,
+        rip: exec_entry_point.as_u64(),
         rflags: 0x202,
 
         // Registres d'exécutions initiaux.
@@ -370,7 +371,7 @@ pub unsafe fn new_kernel_interruption_stack_frame(
 pub unsafe fn new_user_interruption_stack_frame(
     user_stack_top: VirtAddr,
     kernel_stack_top: VirtAddr,
-    exec_entry_point: u64
+    exec_entry_point: VirtAddr
 ) -> VirtAddr {
     // Récuperation des segments accessible à l'utilisateur.
     let selectors = X86_64CPU_CONTEXT_INTERFACE.get_selectors();
@@ -390,7 +391,7 @@ pub unsafe fn new_user_interruption_stack_frame(
         cs: user_cs,
         ss: user_ss,
         rsp: user_stack_top.as_u64(),
-        rip: exec_entry_point,
+        rip: exec_entry_point.as_u64(),
         rflags: 0x202,
 
         // Registres d'exécutions initiaux.
