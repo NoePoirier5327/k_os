@@ -1,5 +1,6 @@
 //! Module de gestion globale des processus du système d'exploitation.
 // TODO Implémenter des piles à taille variable.
+// FIXME Vérifier que les points d'entrées sont dans l'espace utilisateur et réagir en fonction.
 
 mod process_manager;
 mod thread_manager;
@@ -62,6 +63,7 @@ impl Tasker {
     /// # Return
     /// Ok(pid) Identifiant du nouveau processus.
     /// Err(err) Erreur à la création du processus.
+    #[inline]
     pub fn create_kernel_process(
         &mut self,
         name: impl Into<String>,
@@ -77,6 +79,59 @@ impl Tasker {
         Ok(pid)
     }
 
+    /// Créer un nouveau processus kernel vide et renvoie son identifiant.
+    ///
+    /// # Argument
+    /// * `name` nom du nouveau processus.
+    ///
+    /// # Return
+    /// Identifiant du nouveau processus.
+    #[inline]
+    pub fn create_empty_kernel_process(
+        &mut self,
+        name: impl Into<String>
+    ) -> PId {
+        self.process_manager.create_kernel_process(name)
+    }
+
+    /// Créer un nouveau processus utilisateur associé à un thread lancé sur l'adresse en paramètre.
+    ///
+    /// # Arguments
+    /// * `user_stack_size` taille de la pile utilisateur associé au thread sous-jacent.
+    /// * `entry_point` point d'entré du thread alloué avec le nouveau processus.
+    ///
+    /// # Return
+    /// Identifiant du nouveau processus.
+    #[inline]
+    pub fn create_user_process(
+        &mut self,
+        name: impl Into<String>,
+        user_stack_size: usize,
+        entry_point: VirtAddr
+    ) -> TaskerResult<PId> {
+        // On alloue un nouveau processus auquel on ajoute un thread sur le point d'entrée en paramètre.
+        let pid = self.process_manager.create_user_process(name);
+        self.create_user_thread(pid, user_stack_size, entry_point)?;
+
+        // On renvoie le processus alloué.
+        Ok(pid)
+    }
+
+    /// Créer un nouveau processus utilisateur vide et renvoie son identifiant.
+    ///
+    /// # Argument
+    /// * `name` nom du nouveau processus.
+    ///
+    /// # Return
+    /// Identifiant vers le nouveau processus.
+    #[inline]
+    pub fn create_empty_user_process(
+        &mut self,
+        name: impl Into<String>
+    ) -> PId {
+        self.process_manager.create_user_process(name)
+    }
+
     /// Créer un nouveau processus utilisateur basé sur un programme en elf64
     /// Alloue un obligatoirement un thread utilisateur enfant.
     /// Cette méthode sert à charger des processus issues de binaire elf
@@ -85,6 +140,8 @@ impl Tasker {
     /// * `name`: nom du nouveau processus.
     /// * `user_stack_size`: taille de la pile utilisateur allouée au nouveau processus.
     /// * `elf_bytes`: contenu de l'executable binaire sur lequel lancer le nouveau thread.
+    #[deprecated]
+    #[inline]
     pub fn create_user_process_with_elf_entry(
         &mut self,
         name: impl Into<String>,
@@ -223,6 +280,7 @@ impl Tasker {
 
     /// Détruis le thread associé à l'identifiant en paramètre, le retire aussi de son processus parent.
     /// Renvoie une erreur si le thread est introuvable.
+    #[inline]
     pub fn destroy_thread(&mut self, tid: TId) -> TaskerResult<()> {
         let parent_pid = self.thread_manager.get(tid)?.get_parent_pid();
         self.destroy_thread_inner(tid, parent_pid).ok();
